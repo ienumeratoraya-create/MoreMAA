@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net7.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <LangVersion>11</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RollForward>LatestMajor</RollForward>
+    <DebugType>none</DebugType>
+    <AssemblyName>MoreMAA</AssemblyName>
+    <RootNamespace>MoreMAA</RootNamespace>
+    <Product>MoreMAA · MAA 多开管理器</Product>
+    <Version>1.2.0</Version>
+    <ApplicationIcon Condition="'$(ApplicationIcon)' == ''">assets\MoreMAA.ico</ApplicationIcon>
+    <StartupObject>MoreMAA.Program</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="assets\MoreMAA.png"/>
+  </ItemGroup>
+</Project>
