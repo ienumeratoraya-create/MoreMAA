@@ -1,0 +1,22 @@
+# Local client installations and private data
+work/
+.local/
+**/debug/
+**/config/
+**/cache/
+*.lnk
+*.log
+*.tmp
+*.user
+.env*
+*.pfx
+*.key
+# Build products
+bin/
+obj/
+.vs/
+*.exe
+*.dll
+*.pdb
+*.zip
+!release/MoreMAA-*-win-x64.zip
