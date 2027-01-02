@@ -68,7 +68,7 @@
     <StackPanel DockPanel.Dock="Top" Margin="0,23,0,20" HorizontalAlignment="Center">
      <Image x:Name="BrandImage" Source="assets/MoreMAA.png" Width="84" Height="84" RenderOptions.BitmapScalingMode="HighQuality"/>
      <TextBlock FontFamily="Segoe UI Semibold" FontSize="22" HorizontalAlignment="Center" Margin="0,7,0,0" Foreground="#292A2E">MoreMAA</TextBlock>
-     <TextBlock Text="v1.2.0" FontFamily="Segoe UI" FontSize="12" Foreground="#838890" HorizontalAlignment="Center" Margin="0,1,0,0"/>
+     <TextBlock Text="v1.2.1" FontFamily="Segoe UI" FontSize="12" Foreground="#838890" HorizontalAlignment="Center" Margin="0,1,0,0"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,17">
      <Button Style="{StaticResource nav}" Tag="&#xE896;" x:Name="UpdateButton" Content="更新 MAA" Click="Update_Click" ToolTip="更新全部受管副本"/>
@@ -140,13 +140,35 @@
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
      <TextBlock x:Name="Empty" HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,40" Foreground="#727985"/>
+     <Border x:Name="StaggerBar" Background="#F9FAFC" BorderBrush="#E3E7EC" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12" Visibility="Collapsed">
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal">
+         <Path Stroke="#3276BD" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.6"
+               Data="M 1,5 H 13 L 9,1 M 13,5 L 9,9 M 17,12 H 5 L 9,8 M 5,12 L 9,16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+         <TextBlock Text="双服错峰" FontWeight="SemiBold" VerticalAlignment="Center"/>
+         <TextBlock Name="PairLabel" Foreground="#6D7987" FontSize="12" Margin="12,1,0,0" VerticalAlignment="Center"/>
+         <ComboBox Name="PairMenu" Margin="12,0,0,0" MinWidth="103" Height="25" FontSize="12" VerticalContentAlignment="Center" Visibility="Collapsed" SelectionChanged="PairChanged"/>
+        </StackPanel>
+        <TextBlock x:Name="OrderNote" TextWrapping="Wrap" LineHeight="19" Foreground="#5C6775" Margin="0,5,0,0" FontSize="13"/>
+       </StackPanel>
+       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="RestoreOrderButton" Content="恢复原顺序" Click="RestoreOrder_Click" Padding="12,7" Margin="0,0,8,0"
+                ToolTip="恢复首次错峰前的顺序，保留现在的勾选和任务参数。"/>
+        <Button x:Name="OrderButton" Content="智能错峰" Click="Order_Click" Padding="14,7" Background="#EAF3FF" Foreground="#2468AB" BorderBrush="#C5DBF4"
+                ToolTip="仅执行一次。等两服空闲后正常退出受管 MAA，保存顺序并重开原先打开的副本。"/>
+        <Button x:Name="CancelOrderButton" Content="取消待处理" Click="CancelOrder_Click" Visibility="Collapsed"/>
+       </StackPanel>
+      </Grid>
+     </Border>
      <Border Padding="14,11" Background="#F5F8FC" CornerRadius="6" x:Name="Hint">
       <DockPanel>
        <TextBlock DockPanel.Dock="Left" Text="&#xE946;" Foreground="#5486BB" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,1,9,0" VerticalAlignment="Center"/>
        <TextBlock x:Name="Tip" FontSize="13" Foreground="#606F81" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="21"/>
       </DockPanel>
      </Border>
-     <Border x:Name="LatestBar" Margin="0,25,0,0" Padding="1,14,1,0" BorderBrush="#EDEEF1" BorderThickness="0,1,0,0">
+     <Border x:Name="LatestBar" Margin="0,15,0,0" Padding="1,10,1,0" BorderBrush="#EDEEF1" BorderThickness="0,1,0,0">
       <DockPanel>
        <Button DockPanel.Dock="Right" Click="History_Click" Content="查看记录  ›" Padding="8,5" FontSize="13" Foreground="#3279B9" BorderThickness="0"/>
        <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Text="最近运行" FontSize="13" FontWeight="SemiBold" Margin="0,0,18,0"/>

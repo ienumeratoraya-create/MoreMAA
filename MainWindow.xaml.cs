@@ -16,7 +16,7 @@ public partial class MainWindow: Window
     internal MainWindow(Desk desk,bool run=false,bool preview=false,bool toTray=false)
     {
         InitializeComponent();
-        _desk=desk; _runner=new(desk,Say,Paint);
+        _desk=desk; _runner=new(desk,Say,Paint);_stagger=new Stagger(desk.Root);
         Limit.ItemsSource=Enumerable.Range(1,8);
         if(preview){_ready=true;Bind();UseBrand(desk.Options.Source);return;}
         Closing+=(_,e)=>{
@@ -40,7 +40,7 @@ public partial class MainWindow: Window
         _timer.Tick+=Timer;
         _timer.Start();
         if(!background && _desk.NeedsInstall){await OfferInstaller();return;}
-        if(run)await Begin(null,true);
+        if(run && !_stagger.Pending)await Begin(null,true);
     }
     void Say(string text){Message.Text=text;Message.ToolTip=text;}
     void Paint()
@@ -54,14 +54,14 @@ public partial class MainWindow: Window
         SourceInfo.Text=(versions.Length==0?"MAA "+Packages.VersionOf(cfg.Source):string.Join("  /  ",versions))+"     ·     MuMu  "+rows.Select(x=>x.S.Index).Distinct().Count()+" 台";
         Foot.Text=$"仅本机通信     ·     并发上限 {cfg.Parallel}     ·     "+(cfg.Timer?"每天 "+cfg.At+" 自动开始":"定时未开启");
         bool idle=!_locked && !HasTasks;
-        StartButton.IsEnabled=idle && n>0 && _ready;
+        StartButton.IsEnabled=idle && n>0 && _ready && !_stagger.Pending;
         StopButton.IsEnabled=HasTasks || _update!=null;
         StopButton.Content=_update!=null?(_installing?"取消安装":"取消更新"):"全部停止";
-        OptionsButton.IsEnabled=idle;
+        OptionsButton.IsEnabled=idle && !_stagger.Pending;
         RefreshButton.IsEnabled=idle;
-        AddButton.IsEnabled=idle && File.Exists(cfg.Manager);
-        UpdateButton.IsEnabled=idle && rows.Count>0;
-        SyncButton.IsEnabled=idle && rows.Count>1;
+        AddButton.IsEnabled=idle && !_stagger.Pending && File.Exists(cfg.Manager);
+        UpdateButton.IsEnabled=idle && !_stagger.Pending && rows.Count>0;
+        SyncButton.IsEnabled=idle && !_stagger.Pending && rows.Count>1;
         Cards.IsEnabled=!_locked;
         Hint.Visibility=rows.Count>0?Visibility.Visible:Visibility.Collapsed;
         bool dual=rows.Select(r=>r.S.Index).Distinct().Count()==1 || rows.GroupBy(r=>r.S.Index).Any(g=>g.Count()>1);
@@ -72,11 +72,11 @@ public partial class MainWindow: Window
         LatestBar.Visibility=rows.Count==0?Visibility.Collapsed:Visibility.Visible;
         LatestText.Text=latest==null?"还没有记录。直接在 MAA 中开始的任务也会显示在这里。":
             $"{rows.FirstOrDefault(x=>x.S.Key==latest.Slot)?.SlotName??"历史客户端"}    {latest.End:MM-dd HH:mm}    ·    {latest.Status}    ·    {latest.Count}    ·    用时 {latest.Elapsed}";
-        UpdateTray();
+        PaintOrder();UpdateTray();
     }
     void Bind()
     {
-        Cards.ItemsSource=null;Cards.ItemsSource=_desk.Rows;
+        Cards.ItemsSource=null;Cards.ItemsSource=_desk.Rows;BindPairs();
         Empty.Visibility=_desk.Rows.Count==0?Visibility.Visible:Visibility.Collapsed;
         Empty.Text="暂未识别到游戏。请启动 MuMu，安装并登录明日方舟，再点「刷新识别」。";
         Paint();
@@ -108,11 +108,13 @@ public partial class MainWindow: Window
     async Task Begin(Row? single=null,bool automatic=false)
     {
         if(_locked || !_ready || HasTasks || Overlay.Visibility==Visibility.Visible || _dialog!=null || _starting)return;
+        if(_stagger.Pending && (single==null || _stagger.Includes(single)))
+        {Say("请等待错峰操作结束，或取消待处理请求。");return;}
         _starting=true;
         try
         {
             await _desk.Observe(true);
-            if(HasTasks || _locked)return;
+            if(HasTasks || _locked || (_stagger.Pending && (single==null || _stagger.Includes(single))))return;
             var targets=single==null?_desk.Rows.Where(r=>r.Enabled).ToArray():new[]{single};
             if(automatic && _desk.Options.SkipCompleted)
             {
@@ -162,12 +164,16 @@ public partial class MainWindow: Window
                 Paint();
                 if(_historyOpen)_dialog?.RefreshRuns();
             }
-            if(!HasTasks && !_locked && _dialog==null && !_starting)ApplyWaiting();
+            if(!_locked && _dialog==null && Overlay.Visibility!=Visibility.Visible)
+            {
+                if(!HasTasks && !_starting)ApplyWaiting();
+                if(!_starting && !_runner.Running)AdvanceOrder();
+            }
         }
         catch(Exception ex){Say("读取任务状态失败，未重复启动。"+ex.Message);return;}
         finally{_observing=false;}
         var cfg=_desk.Options;
-        if(!cfg.Timer || _locked || !_ready || _dialog!=null || Overlay.Visibility==Visibility.Visible)return;
+        if(!cfg.Timer || _locked || !_ready || _dialog!=null || _stagger.Pending || Overlay.Visibility==Visibility.Visible)return;
         var now=DateTime.Now;
         string date=now.ToString("yyyyMMdd",CultureInfo.InvariantCulture);
         if(now.ToString("HH:mm",CultureInfo.InvariantCulture)!=cfg.At || date==cfg.LastDate)return;
@@ -198,6 +204,8 @@ public partial class MainWindow: Window
     async Task ShowMaa(Row r)
     {
         if(_locked)return;
+        if(_stagger.Includes(r) && !r.Active)
+        {Say("该副本正在处理任务顺序，请等待完成。");return;}
         if(HasTasks)
         {
             if(Packages.IsRunning(r.Dir) && Guard.Pid(r.Dir)>0)

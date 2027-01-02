@@ -12,7 +12,7 @@
     <AssemblyName>MoreMAA</AssemblyName>
     <RootNamespace>MoreMAA</RootNamespace>
     <Product>MoreMAA · MAA 多开管理器</Product>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <ApplicationIcon Condition="'$(ApplicationIcon)' == ''">assets\MoreMAA.ico</ApplicationIcon>
     <StartupObject>MoreMAA.Program</StartupObject>
   </PropertyGroup>

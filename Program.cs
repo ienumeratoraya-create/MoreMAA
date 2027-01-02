@@ -16,7 +16,7 @@ internal static class Program
     {
         bool check=args.Length==1 && args[0] is "--test" or "--prepare" or "--test-update";
 #if DEBUG
-        check|=args.SequenceEqual(new[]{"--preview"});
+        check|=args.SequenceEqual(new[]{"--preview"}) || args.SequenceEqual(new[]{"--test-order"});
 #endif
         bool auto=args.Contains("--run");
         string prefix=@"Local\MoreMAA_"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Home.ToUpperInvariant())))[..16];
@@ -89,6 +89,7 @@ internal static class Program
         await ProtocolTests.RunAsync();Log("loopback + independent tasks passed");
 #if DEBUG
         if(mode=="--preview"){PreviewExample(desk);return;}
+        if(mode=="--test-order"){StaggerTests.Run(Log);return;}
 #endif
         await desk.Discover();
         var s=desk.Options;

@@ -56,12 +56,12 @@ public partial class MainWindow
         m.Add(new Forms.ToolStripSeparator());
         Entry("运行记录",()=>{Restore();History_Click(this,new RoutedEventArgs());},_dialog==null);
         Entry("更新全部 MAA",()=>{Restore();Update_Click(this,new RoutedEventArgs());},UpdateButton.IsEnabled && _dialog==null);
-        Entry("退出空闲 MAA 副本",async ()=>await CloseIdle(),!HasTasks && !_locked && _dialog==null);
+        Entry("退出空闲 MAA 副本",async ()=>await CloseIdle(),!HasTasks && !_locked && _dialog==null && !_stagger.Pending);
         Entry("退出 MoreMAA",Close,!HasTasks && !_locked && _dialog==null);
     }
     async Task CloseIdle()
     {
-        if(HasTasks||_locked||_dialog!=null)return;
+        if(HasTasks||_locked||_dialog!=null||_stagger.Pending)return;
         Restore();
         if(MessageBox.Show(this,"请确认已保存设置。仅请求正常退出 MoreMAA 管理的空闲 MAA，保留游戏和模拟器。","退出空闲副本",MessageBoxButton.OKCancel,MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
         await Exclusive(async ()=>{
@@ -88,8 +88,8 @@ public partial class MainWindow
     void ReportHealth()
     {
         var report=System.Text.Json.JsonSerializer.Serialize(new{
-            version="1.2.0",tray=_icon!=null,clients=_desk.Rows.Count,connected=_desk.Rows.Count(x=>x.Link.Online),
-            active=_desk.Rows.Count(x=>x.Active),manual=_desk.Rows.Count(x=>x.Manual)
+            version="1.2.1",tray=_icon!=null,clients=_desk.Rows.Count,connected=_desk.Rows.Count(x=>x.Link.Online),
+            active=_desk.Rows.Count(x=>x.Active),manual=_desk.Rows.Count(x=>x.Manual),staggerPending=_stagger.Pending
         });
         if(_lastHealth==report)return;
         try
@@ -180,7 +180,7 @@ public partial class MainWindow
         foreach(var row in _desk.Rows.Where(x=>!x.Active && !_syncProblem.Contains(x.S.Key)))
         try
         {
-            if(!TaskSync.Pending(row))continue;
+            if(_stagger.Includes(row) || !TaskSync.Pending(row))continue;
             if(TaskSync.Apply(row)){Say(row.SlotName+" 的设置已同步，原配置已备份。");continue;}
             if(row.ChangeNote==""){row.ChangeNote="待同步 · 退出该 MAA 后生效";row.Changed();}
         }

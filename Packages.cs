@@ -62,6 +62,8 @@ internal static class Packages
     public static bool IsRunning(string dir) => !string.IsNullOrWhiteSpace(dir) &&
         (Busy(Full(dir), "MAA") || Busy(Full(dir), "MAA.Updater"));
 
+    public static bool Updating(string dir) => !string.IsNullOrWhiteSpace(dir) && Busy(Full(dir),"MAA.Updater");
+
     public static List<string> FindRunning() => ProcessDirs("MAA").OfType<string>()
         .Where(d => !File.Exists(Path.Combine(d, Marker))).Distinct(Case).ToList();
 
